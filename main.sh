@@ -14,41 +14,53 @@
 #SBATCH --mail-user=raghava.alajangi@mpzpm.mpg.de
 
 # ---------------------------------------------------------------------------
-# Usage (submit):
-#   sbatch main.sh --data_dir /beegfs/home/ralajan/matlab/20260203_Cecile_MDCK
+# Usage:
+#   sbatch main.sh --data_dir /beegfs/home/ralajan/matlab/20260203_Cecile_MDCK \
+#                  --stitch_batch batch02_confluent_1day_differentiation
 #
-# Optional arguments:
-#   --data_dir    <path>   Experiment folder containing batch*/ subdirectories
-#                          Default: /beegfs/home/ralajan/matlab/20260203_Cecile_MDCK
-#   --matlab_root <path>   MATLAB addpath root (contains all helper functions)
-#                          Default: /beegfs/home/ralajan/matlab
-#   --stitch_batch <name>  batch subfolder used by the tile-stitching sections
-#                          Default: batch02_confluent_1day_differentiation
+# Arguments:
+#   --data_dir     <path>   Experiment folder containing batch*/ subdirectories
+#   --stitch_batch <name>   batch subfolder used by the tile-stitching stages
 # ---------------------------------------------------------------------------
 
-# --- defaults ---
-DATA_DIR="/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK"
-MATLAB_ROOT="/beegfs/home/ralajan/matlab"
-STITCH_BATCH="batch02_confluent_1day_differentiation"
+DATA_DIR=""
+STITCH_BATCH=""
 
-# --- parse arguments ---
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --data_dir)    DATA_DIR="$2";    shift 2 ;;
-        --matlab_root) MATLAB_ROOT="$2"; shift 2 ;;
+        --data_dir)     DATA_DIR="$2";     shift 2 ;;
         --stitch_batch) STITCH_BATCH="$2"; shift 2 ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
 
+if [[ -z "$DATA_DIR" ]]; then
+    echo "ERROR: --data_dir is required"; exit 1
+fi
+if [[ -z "$STITCH_BATCH" ]]; then
+    echo "ERROR: --stitch_batch is required"; exit 1
+fi
+
 module load matlab/R2023a
 module load cuda/11.6.0
 
-cd "$(dirname "$0")"
+REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+SRC_DIR="${REPO_DIR}/src"
 
-matlab -batch "\
-    spath='${DATA_DIR}'; \
-    matlab_root='${MATLAB_ROOT}'; \
-    stitch_batch='${STITCH_BATCH}'; \
-    run('field_retrieval_Tomogram_reconstruction.m')"
+run_stage() {
+    local stage="$1"
+    echo "[$(date '+%H:%M:%S')] Starting: ${stage}"
+    matlab -batch "\
+        spath='${DATA_DIR}'; \
+        stitch_batch='${STITCH_BATCH}'; \
+        matlab_root='${SRC_DIR}'; \
+        run('${SRC_DIR}/${stage}')" \
+        && echo "[$(date '+%H:%M:%S')] Done:     ${stage}" \
+        || { echo "[$(date '+%H:%M:%S')] FAILED:   ${stage}"; exit 1; }
+}
 
+run_stage field_retrieval.m
+run_stage tomogram_reconstruction.m
+run_stage tile_stitch.m
+run_stage tile_stitch_v3.m
+run_stage visualize.m
