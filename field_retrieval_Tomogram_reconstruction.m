@@ -1,8 +1,10 @@
 clear all
 close all
-addpath(genpath('/beegfs/home/ralajan/matlab'))
+% spath and matlab_root are injected by main.sh via -r "spath='...'; matlab_root='...'; run(...)"
+if ~exist('spath','var'),       error('spath not set. Launch via main.sh'); end
+if ~exist('matlab_root','var'), error('matlab_root not set. Launch via main.sh'); end
+addpath(genpath(matlab_root))
 %% Angle load
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK';
 cd(spath);
 batchList=dir('batch*');
 for batchNum=1:length(batchList)
@@ -121,7 +123,7 @@ end
 clear all
 close all
 % Angle load
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK';
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 cd(spath);
 batchList=dir('batch*');
 for batchNum=1:length(batchList)
@@ -210,9 +212,9 @@ end
 clear all
 close all
 
-path='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK/batch02_confluent_1day_differentiation/';
-cd(path)
-cd('field_retrieval')
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
+if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
+cd(fullfile(spath, stitch_batch, 'field_retrieval'))
 
 n_m=1.337;
 n_s=1.372;
@@ -346,9 +348,9 @@ clear all
 close all
 % Angle load
 
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK/batch02_confluent_1day_differentiation';
-cd(spath);
-cd('field_retrieval')
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
+if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
+cd(fullfile(spath, stitch_batch, 'field_retrieval'))
 sampleList=dir('Field*mesh*rev2.mat');
 
 for sampleNum=1:length(sampleList)
@@ -531,9 +533,9 @@ end
 clear all
 close all
 
-path='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK/batch02_confluent_1day_differentiation/';
-cd(path)
-cd('field_retrieval')
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
+if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
+cd(fullfile(spath, stitch_batch, 'field_retrieval'))
 
 n_m=1.337;
 n_s=1.372;
@@ -645,7 +647,7 @@ save('stitched_Tomogram_v3.mat','stitched','res3','res4');
 clear all
 close all
 
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK';
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 cd(spath);
 batchList=dir('batch*');
 for batchNum=1:length(batchList)
@@ -665,7 +667,7 @@ end
 n_m=1.337;
 n_s=1.37;
 
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK';
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 cd(spath);
 batchList=dir('batch*');
 for batchNum=1:length(batchList)
@@ -690,7 +692,7 @@ for batchNum=1:length(batchList)
 end
 
 %%
-spath='/beegfs/home/ralajan/matlab/20260203_Cecile_MDCK';
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 cd(spath);
 batchList=dir('batch*');
 batchNum=2;
