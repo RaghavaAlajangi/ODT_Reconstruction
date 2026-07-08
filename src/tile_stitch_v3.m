@@ -1,7 +1,6 @@
 % Stage 3b: Tile Stitching v3 (per-tile reconstruction then stitch)
-% Requires: spath, stitch_batch (set by main.sh)
-if ~exist('spath','var'),        error('spath not set. Launch via main.sh'); end
-if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
+% Requires: spath (set by main.sh)
+if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 
 log_file = fullfile(spath, 'out.log');
 log_fid  = fopen(log_file, 'a');
@@ -10,7 +9,7 @@ log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS
 log_msg('=== Stage 3b: Tile Stitching v3 started ===');
 stage_t0 = tic;
 
-frDir      = fullfile(spath, stitch_batch, 'field_retrieval');
+frDir      = fullfile(spath, 'field_retrieval');
 sampleList = dir(fullfile(frDir, 'Field*mesh*rev2.mat'));
 log_msg(sprintf('Found %d field files', length(sampleList)));
 
@@ -194,8 +193,8 @@ for r = 1:tile_rows
         else
             ref  = tiles{r-1, c};
             curr = tiles{r, c};
-            corrVal = xcorr2(gradient(ref), gradient(curr));
-            corrVal(end/2-tile_size(1)/2:end/2+tile_size(1)/2, end/2-tile_size(2)/2:end/2+tile_size(2)/2) = 0;
+        corrVal = xcorr2(gradient(ref), gradient(curr));
+        corrVal(end/2-tile_size(1)/2:end/2+tile_size(1)/2, end/2-tile_size(2)/2:end/2+tile_size(2)/2) = 0;
             [~, imax]      = max(abs(corrVal(:)));
             [ypeak, xpeak] = ind2sub(size(corrVal), imax);
             corr_offset    = [ypeak - size(ref,1), xpeak - size(ref,2)];

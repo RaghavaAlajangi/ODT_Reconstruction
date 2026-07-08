@@ -15,30 +15,23 @@
 
 # ---------------------------------------------------------------------------
 # Usage:
-#   sbatch main.sh --data_dir /beegfs/home/ralajan/matlab/20260203_Cecile_MDCK \
-#                  --stitch_batch batch02_confluent_1day_differentiation
+#   sbatch main.sh --data_dir /beegfs/home/ralajan/matlab/20260203_Cecile_MDCK
 #
 # Arguments:
-#   --data_dir     <path>   Experiment folder containing batch*/ subdirectories
-#   --stitch_batch <name>   batch subfolder used by the tile-stitching stages
+#   --data_dir <path>   Experiment folder containing batch*/ subdirectories
 # ---------------------------------------------------------------------------
 
 DATA_DIR=""
-STITCH_BATCH=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --data_dir)     DATA_DIR="$2";     shift 2 ;;
-        --stitch_batch) STITCH_BATCH="$2"; shift 2 ;;
+        --data_dir) DATA_DIR="$2"; shift 2 ;;
         *) echo "Unknown argument: $1"; exit 1 ;;
     esac
 done
 
 if [[ -z "$DATA_DIR" ]]; then
     echo "ERROR: --data_dir is required"; exit 1
-fi
-if [[ -z "$STITCH_BATCH" ]]; then
-    echo "ERROR: --stitch_batch is required"; exit 1
 fi
 
 module load matlab/R2023a
@@ -51,9 +44,8 @@ run_stage() {
     local stage="$1"
     echo "[$(date '+%H:%M:%S')] Starting: ${stage}"
     matlab -batch "\
+        addpath(genpath('${SRC_DIR}')); \
         spath='${DATA_DIR}'; \
-        stitch_batch='${STITCH_BATCH}'; \
-        matlab_root='${SRC_DIR}'; \
         run('${SRC_DIR}/${stage}')" \
         && echo "[$(date '+%H:%M:%S')] Done:     ${stage}" \
         || { echo "[$(date '+%H:%M:%S')] FAILED:   ${stage}"; exit 1; }

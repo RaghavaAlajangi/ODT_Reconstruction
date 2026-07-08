@@ -12,34 +12,26 @@ stage_t0 = tic;
 n_m = 1.337;
 n_s = 1.37;
 
-batchList = dir(fullfile(spath, 'batch*'));
-for batchNum = 1:length(batchList)
-    frDir      = fullfile(spath, batchList(batchNum).name, 'field_retrieval');
-    sampleList = dir(fullfile(frDir, 'Tomogram_Field_sample*_Tomog.mat_rev2.mat.mat'));
-    figure,
-    for sampleNum = 1:length(sampleList)
-        load(fullfile(frDir, sampleList(sampleNum).name));
-        subplot(3,4,sampleNum)
-        imagesc(max(Reconimg,[],3), [1.337 1.37]), axis image, colormap('jet'), axis off
-    end
+frDir      = fullfile(spath, 'field_retrieval');
+sampleList = dir(fullfile(frDir, 'Tomogram_Field_sample*_Tomog.mat_rev2.mat.mat'));
+figure,
+for sampleNum = 1:length(sampleList)
+    load(fullfile(frDir, sampleList(sampleNum).name));
+    subplot(3,4,sampleNum)
+    imagesc(max(Reconimg,[],3), [1.337 1.37]), axis image, colormap('jet'), axis off
 end
 
-batchList = dir(fullfile(spath, 'batch*'));
-for batchNum = 1:length(batchList)
-    frDir      = fullfile(spath, batchList(batchNum).name, 'field_retrieval');
-    sampleList = dir(fullfile(frDir, 'Tomogram_Field_sample*_Tomog.mat_rev2.mat.mat'));
-    for sampleNum = 1:length(sampleList)
-        load(fullfile(frDir, sampleList(sampleNum).name));
-        ZP4 = round(size(Reconimg,1));
-        ZP5 = round(size(Reconimg,3));
-        figure,
-        subplot(221), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP5)-ZP5/2)*res4, (real(squeeze(Reconimg(end/2+0,:,:))))', [1.337-0.005 n_s]), axis image, colorbar
-        subplot(222), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP5)-ZP5/2)*res4, (real(squeeze(Reconimg(:,end/2+0,:))))', [1.337-0.005 n_s]), axis image, colorbar
-        subplot(223), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP4)-ZP4/2)*res3,  real(squeeze(Reconimg(:,:,end/2+1))),   [1.337-0.005 n_s]), axis image, colorbar
-        subplot(224), imagesc(max(real(Reconimg),[],3), [1.337-0.005 n_s]), axis image, axis off
-        colormap('jet')
+for sampleNum = 1:length(sampleList)
+    load(fullfile(frDir, sampleList(sampleNum).name));
+    ZP4 = round(size(Reconimg,1));
+    ZP5 = round(size(Reconimg,3));
+    figure,
+    subplot(221), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP5)-ZP5/2)*res4, (real(squeeze(Reconimg(end/2+0,:,:))))', [1.337-0.005 n_s]), axis image, colorbar
+    subplot(222), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP5)-ZP5/2)*res4, (real(squeeze(Reconimg(:,end/2+0,:))))', [1.337-0.005 n_s]), axis image, colorbar
+    subplot(223), imagesc(((1:ZP4)-ZP4/2)*res3, ((1:ZP4)-ZP4/2)*res3,  real(squeeze(Reconimg(:,:,end/2+1))),   [1.337-0.005 n_s]), axis image, colorbar
+    subplot(224), imagesc(max(real(Reconimg),[],3), [1.337-0.005 n_s]), axis image, axis off
+    colormap('jet')
     end
-end
 
 batchList = dir(fullfile(spath, 'batch*'));
 batchNum  = 2;
