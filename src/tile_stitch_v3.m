@@ -3,10 +3,20 @@
 if ~exist('spath','var'),       error('spath not set. Launch via main.sh'); end
 if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
 
+log_file = fullfile(spath, 'out.log');
+log_fid  = fopen(log_file, 'a');
+log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
+
+log_msg('=== Stage 3b: Tile Stitching v3 started ===');
+stage_t0 = tic;
+
 cd(fullfile(spath, stitch_batch, 'field_retrieval'))
 sampleList=dir('Field*mesh*rev2.mat');
+log_msg(sprintf('Found %d field files', length(sampleList)));
 
 for sampleNum=1:length(sampleList)
+    log_msg(sprintf('Processing sample %d/%d: %s', sampleNum, length(sampleList), sampleList(sampleNum).name));
+    sample_t0 = tic;
     load(sampleList((sampleNum)).name);
     [~, ~, frame]=size(retPhase);
 
@@ -69,9 +79,12 @@ for sampleNum=1:length(sampleList)
         end
     end
 
+    log_msg(sprintf('  Split into %d tiles (%dx%d px each)', length(phaseTiles), tileH, tileW));
     ReconimgTiles = {};
     tileNum = 1;
     for mm=1:length(phaseTiles)
+        log_msg(sprintf('  Tile %d/%d: ODTReconstruction + ODTIteration', mm, length(phaseTiles)));
+        tile_t0 = tic;
         retPhase2=phaseTiles{mm};
         retAmplitude2=amplitudeTiles{mm};
 
@@ -101,13 +114,16 @@ for sampleNum=1:length(sampleList)
             'f_dx2',f_dx3,'f_dy2',f_dy3,'NA',NA,'lambda',lambda,...
             'k0',k0,'k0_x',k0_x,'k0_y',k0_y,'k0_z',k0_z,'kres',kres,'frameList',frameList,...
             'res2',res2,'res3',	res3,'res4',res4);
-        [Reconimg, ORytov]=ODTReconstruction_scale(retAmplitude2,retPhase2,TomoParam);
-        Reconimg=ODTIteration(gpuArray((Reconimg)),ORytov,TomoParam,IterNum);
+        t1 = tic; [Reconimg, ORytov]=ODTReconstruction_scale(retAmplitude2,retPhase2,TomoParam);
+        log_msg(sprintf('  Tile %d ODTReconstruction done in %.1f s', mm, toc(t1)));
+        t2 = tic; Reconimg=ODTIteration(gpuArray((Reconimg)),ORytov,TomoParam,IterNum);
+        log_msg(sprintf('  Tile %d ODTIteration done in %.1f s', mm, toc(t2)));
 
         ZP4=round(size(Reconimg,1)/(2*padd_factor2));
         ZP5=round(size(Reconimg,3)/(4*padd_factor2));
         Reconimg=real(Reconimg(end/2-ZP4+1:end/2+ZP4,end/2-ZP4+1:end/2+ZP4,end/2-ZP5+1:end/2+ZP5));
         ReconimgTiles{mm}=Reconimg;
+        log_msg(sprintf('  Tile %d/%d done in %.1f s', mm, length(phaseTiles), toc(tile_t0)));
     end
 
     tileH = size(ReconimgTiles{1}, 1);
@@ -142,9 +158,11 @@ for sampleNum=1:length(sampleList)
     save(strcat(fileName,'.mat'),'stitchedImage','res3','res4','lambda');
     print('-dpng',strcat(fileName,'.png'))
     clf
+    log_msg(sprintf('Sample %d/%d done in %.1f s -> %s', sampleNum, length(sampleList), toc(sample_t0), fileName));
 end
 
 % Stitch the per-sample v3 tomograms into one canvas
+log_msg('Starting global stitch of per-sample v3 tomograms');
 tomoList2=dir(strcat('Tomogram_Field_sample',sprintf('%03d',1),'_meshScan*.mat_v3.mat'));
 load(tomoList2(1).name);
 
@@ -230,4 +248,7 @@ figure,imagesc(((1:ZP4)-ZP4/2)*res3,((1:ZP4)-ZP4/2)*res3,conv2(stitched,fspecial
 xlabel('\mum');
 ylabel('\mum');
 
+log_msg('Saving stitched_Tomogram_v3.mat');
 save('stitched_Tomogram_v3.mat','stitched','res3','res4');
+log_msg(sprintf('=== Stage 3b: Tile Stitching v3 finished in %.1f s ===', toc(stage_t0)));
+fclose(log_fid);

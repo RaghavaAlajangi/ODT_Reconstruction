@@ -2,6 +2,13 @@
 % Requires: spath (set by main.sh)
 if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 
+log_file = fullfile(spath, 'out.log');
+log_fid  = fopen(log_file, 'a');
+log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
+
+log_msg('=== Stage 4: Visualization started ===');
+stage_t0 = tic;
+
 n_m=1.337;
 n_s=1.37;
 
@@ -82,6 +89,9 @@ subplot(222),imagesc(((1:ZP4)-ZP4/2)*res3,((1:ZP5)-ZP5/2)*res4,(real(squeeze(Rec
 subplot(223),imagesc(((1:ZP4)-ZP4/2)*res3,((1:ZP4)-ZP4/2)*res3,(real(squeeze(Reconimg(:,:,end/2+8)))),[1.337-0.005 n_s]),axis image,colorbar
 subplot(224),imagesc(max(real(Reconimg),[],3),[1.337-0.005 n_s]),axis image, axis off
 colormap('jet')
+
+log_msg(sprintf('=== Stage 4: Visualization finished in %.1f s ===', toc(stage_t0)));
+fclose(log_fid);
 
 sampleNum=11;
 load(sampleList((sampleNum)).name);

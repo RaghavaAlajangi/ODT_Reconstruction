@@ -3,18 +3,28 @@
 if ~exist('spath','var'),       error('spath not set. Launch via main.sh'); end
 if ~exist('stitch_batch','var'), error('stitch_batch not set. Launch via main.sh'); end
 
+log_file = fullfile(spath, 'out.log');
+log_fid  = fopen(log_file, 'a');
+log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
+
+log_msg('=== Stage 3a: Tile Stitching (v1) started ===');
+stage_t0 = tic;
+
 cd(fullfile(spath, stitch_batch, 'field_retrieval'))
 
 n_m=1.337;
 n_s=1.372;
 
 tomoList2=dir(strcat('Tomogram_Field_sample',sprintf('%03d',1),'_meshScan*.mat_rev2.mat.mat'));
+log_msg(sprintf('Found %d tomogram tiles', length(tomoList2)));
 load(tomoList2(1).name);
 
 tile_rows=sqrt(length(tomoList2));
 tile_cols=sqrt(length(tomoList2));
 tiles = cell(tile_rows, tile_cols);
 idx = 1;
+log_msg(sprintf('Loading %dx%d tile grid', tile_rows, tile_cols));
+load_t0 = tic;
 for r = 1:tile_rows
     for c = 1:tile_cols
         if mod(r,2)==1 % left-to-right
@@ -27,6 +37,7 @@ for r = 1:tile_rows
         idx = idx + 1;
     end
 end
+log_msg(sprintf('Tile loading done in %.1f s', toc(load_t0)));
 
 tile_size=size(Reconimg);
 stitched = zeros(tile_rows * tile_size(1), tile_cols * tile_size(2));
@@ -90,7 +101,10 @@ figure,imagesc(((1:ZP4)-ZP4/2)*res3,((1:ZP4)-ZP4/2)*res3,conv2(stitched,fspecial
 xlabel('\mum');
 ylabel('\mum');
 
+log_msg('Saving stitched_Tomogram.mat');
 save('stitched_Tomogram.mat','stitched','res3','res4');
+log_msg(sprintf('=== Stage 3a: Tile Stitching (v1) finished in %.1f s ===', toc(stage_t0)));
+fclose(log_fid);
 
 stitched(find(stitched==0))=n_m;
 

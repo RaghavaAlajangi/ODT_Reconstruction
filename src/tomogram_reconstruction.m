@@ -2,14 +2,26 @@
 % Requires: spath (set by main.sh)
 if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 
+log_file = fullfile(spath, 'out.log');
+log_fid  = fopen(log_file, 'a');
+log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
+
+log_msg('=== Stage 2: Tomogram Reconstruction started ===');
+stage_t0 = tic;
+
 cd(spath);
 batchList=dir('batch*');
+log_msg(sprintf('Found %d batch directories', length(batchList)));
+
 for batchNum=1:length(batchList)
     cd(spath);
     cd(batchList(batchNum).name)
     cd('field_retrieval')
     sampleList=dir('Field*rev2.mat');
+    log_msg(sprintf('[%s] Found %d field files', batchList(batchNum).name, length(sampleList)));
     for sampleNum=1:length(sampleList)
+        log_msg(sprintf('[%s] Reconstructing %d/%d: %s', batchList(batchNum).name, sampleNum, length(sampleList), sampleList(sampleNum).name));
+        sample_t0 = tic;
         load(sampleList((sampleNum)).name);
         [xx, yy, frame]=size(retPhase);
         crop_size=xx;
@@ -51,8 +63,12 @@ for batchNum=1:length(batchList)
             'f_dx2',f_dx2,'f_dy2',f_dy2,'NA',NA,'lambda',lambda,...
             'k0',k0,'k0_x',k0_x,'k0_y',k0_y,'k0_z',k0_z,'kres',kres,'frameList',frameList,...
             'res2',res2,'res3',	res3,'res4',res4);
-        [Reconimg, ORytov]=ODTReconstruction(retAmplitude,retPhase,TomoParam);
-        Reconimg=ODTIteration(gpuArray((Reconimg)),ORytov,TomoParam,IterNum);
+        log_msg(sprintf('[%s] -> ODTReconstruction (excludeFrame: %d frames)', batchList(batchNum).name, length(excludeFrame)));
+        t1 = tic; [Reconimg, ORytov]=ODTReconstruction(retAmplitude,retPhase,TomoParam);
+        log_msg(sprintf('[%s] -> ODTReconstruction done in %.1f s', batchList(batchNum).name, toc(t1)));
+        log_msg(sprintf('[%s] -> ODTIteration (%d iterations)', batchList(batchNum).name, IterNum));
+        t2 = tic; Reconimg=ODTIteration(gpuArray((Reconimg)),ORytov,TomoParam,IterNum);
+        log_msg(sprintf('[%s] -> ODTIteration done in %.1f s', batchList(batchNum).name, toc(t2)));
         ZP4=round(size(Reconimg,1)/(2*padd_factor));
         ZP5=round(size(Reconimg,3)/(4*padd_factor));
         Reconimg=real(Reconimg(end/2-ZP4+1:end/2+ZP4,end/2-ZP4+1:end/2+ZP4,end/2-ZP5+1:end/2+ZP5));
@@ -68,5 +84,9 @@ for batchNum=1:length(batchList)
         save(strcat(fileName,'.mat'),'Reconimg','res3','res4','lambda','excludeFrame');
         print('-dpng',strcat(fileName,'.png'))
         clf
+        log_msg(sprintf('[%s] Sample %d/%d done in %.1f s -> %s', batchList(batchNum).name, sampleNum, length(sampleList), toc(sample_t0), fileName));
     end
 end
+
+log_msg(sprintf('=== Stage 2: Tomogram Reconstruction finished in %.1f s ===', toc(stage_t0)));
+fclose(log_fid);

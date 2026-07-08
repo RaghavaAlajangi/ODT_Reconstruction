@@ -11,7 +11,7 @@ field_tomogram_reconstruction/
   main.sh                        ← job submission script (only file you edit per experiment)
   src/
     field_retrieval.m            ← Stage 1: hologram demodulation → Field_*_rev2.mat
-    tomogram_reconstruction.m   ← Stage 2: ODT reconstruction   → Tomogram_*.mat
+    tomogram_reconstruction.m    ← Stage 2: ODT reconstruction   → Tomogram_*.mat
     tile_stitch.m                ← Stage 3a: full-volume stitch  → stitched_Tomogram.mat
     tile_stitch_v3.m             ← Stage 3b: per-tile recon + stitch → stitched_Tomogram_v3.mat
     visualize.m                  ← Stage 4: orthogonal slice plots

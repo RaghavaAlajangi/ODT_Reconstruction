@@ -4,14 +4,24 @@ if ~exist('spath','var'),       error('spath not set. Launch via main.sh'); end
 if ~exist('matlab_root','var'), error('matlab_root not set. Launch via main.sh'); end
 addpath(genpath(matlab_root))
 
+log_file = fullfile(spath, 'out.log');
+log_fid  = fopen(log_file, 'a');
+log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
+
+log_msg('=== Stage 1: Field Retrieval started ===');
+stage_t0 = tic;
+
 cd(spath);
 batchList=dir('batch*');
+log_msg(sprintf('Found %d batch directories', length(batchList)));
+
 for batchNum=1:length(batchList)
     cd(spath)
     cd(batchList(batchNum).name)
     f_dx =[];
     f_dy= [];
     bglist=dir('bg*_Tomog.mat');
+    log_msg(sprintf('[%s] Loading background files (%d found)', batchList(batchNum).name, length(bglist)));
     cd(spath)
     cd(batchList(batchNum).name)
     load(bglist(1).name);
@@ -49,9 +59,12 @@ for batchNum=1:length(batchList)
     end
 
     sampleList=dir('sample*_Tomog.mat');
+    log_msg(sprintf('[%s] Found %d sample files', batchList(batchNum).name, length(sampleList)));
     for sampleNum=1:length(sampleList)
         cd(spath)
         cd(batchList(batchNum).name)
+        log_msg(sprintf('[%s] Processing sample %d/%d: %s', batchList(batchNum).name, sampleNum, length(sampleList), sampleList(sampleNum).name));
+        sample_t0 = tic;
         load(sampleList(sampleNum).name);
         retPhase=zeros(round(2*r)-4,round(2*r)-4,size(tomogMap,3),'single');
         retAmplitude=zeros(round(2*r)-4,round(2*r)-4,size(tomogMap,3),'single');
@@ -101,5 +114,9 @@ for batchNum=1:length(batchList)
         cd('field_retrieval');
         save(strcat(fileName,'.mat'),'retAmplitude','retPhase','xSize','f_dx','f_dy','NA','lambda','res','ZP');
         print('-dpng',strcat(fileName,'.png'))
+        log_msg(sprintf('[%s] Sample %d/%d done in %.1f s -> %s', batchList(batchNum).name, sampleNum, length(sampleList), toc(sample_t0), fileName));
     end
 end
+
+log_msg(sprintf('=== Stage 1: Field Retrieval finished in %.1f s ===', toc(stage_t0)));
+fclose(log_fid);
