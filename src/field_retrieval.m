@@ -2,7 +2,8 @@
 % Requires: spath (set by main.sh)
 if ~exist('spath','var'), error('spath not set. Launch via main.sh'); end
 
-[~, spath_name] = fileparts(spath);
+[~, spath_name] = fileparts(strtrim(spath));
+if isempty(spath_name), [~, spath_name] = fileparts(fileparts(strtrim(spath))); end
 log_file = fullfile(spath, strcat(spath_name, '.log'));
 log_fid  = fopen(log_file, 'a');
 log_msg  = @(msg) fprintf(log_fid, '[%s] %s\n', datestr(now,'yyyy-mm-dd HH:MM:SS'), msg);
