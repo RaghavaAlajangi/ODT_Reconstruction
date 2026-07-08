@@ -37,7 +37,7 @@ fi
 module load matlab/R2023a
 module load cuda/11.6.0
 
-REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="${SLURM_SUBMIT_DIR}"
 SRC_DIR="${REPO_DIR}/src"
 
 run_stage() {
