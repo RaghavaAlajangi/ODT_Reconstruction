@@ -66,26 +66,19 @@ cropSz = round(2*r);
 rowIdx = ii/2-r+1 : ii/2+r;
 colIdx = ii/2-r+1 : ii/2+r;
 
-tomogBg = double(tomogMap);           % [ii x ii x nBg]
 if use_gpu
-    tomogBg_g  = gpuArray(tomogBg);
-    c3mask_g   = gpuArray(double(c3mask));
-    % pagefun applies fft2 to each page (3-D slice along dim 3)
-    Fbg_g = pagefun(@fft2, tomogBg_g) / (ii * ii);
-    Fbg_g = pagefun(@fftshift, Fbg_g);   % MATLAB >= R2021b supports pagefun+fftshift via arrayfun workaround
-    % Fallback: fftshift is not directly supported in pagefun; apply per slice
-    % Use a simple loop on GPU — still faster than CPU due to GPU fft2
-    Fbg_g = zeros(ii, ii, nBg, 'like', gpuArray(single(1)));
+    c3mask_g = gpuArray(double(c3mask));
+    Fbg_g    = zeros(cropSz, cropSz, nBg, 'like', gpuArray(single(1)));
     for bgNum = 1:nBg
-        slc   = gpuArray(double(squeeze(tomogMap(:,:,bgNum))));
-        Fslc  = fftshift(fft2(slc)) / (ii * ii);
-        Fslc  = Fslc .* c3mask_g;
-        Fslc  = circshift(Fslc, -[round(mi) round(mj)]);
-        Fslc  = Fslc(rowIdx, colIdx);
-        Fslc  = ifft2(ifftshift(Fslc)) * (cropSz^2);
+        slc  = gpuArray(double(squeeze(tomogMap(:,:,bgNum))));
+        Fslc = fftshift(fft2(slc)) / (ii * ii);
+        Fslc = Fslc .* c3mask_g;
+        Fslc = circshift(Fslc, -[round(mi) round(mj)]);
+        Fslc = Fslc(rowIdx, colIdx);
+        Fslc = ifft2(ifftshift(Fslc)) * (cropSz^2);
         Fbg_g(:,:,bgNum) = Fslc;
     end
-    Fbg = gather(Fbg_g);   % pull back to CPU (kept for CPU fallback in inner loop)
+    Fbg = gather(Fbg_g);
 else
     Fbg = zeros(cropSz, cropSz, nBg, 'single');
     for bgNum = 1:nBg
