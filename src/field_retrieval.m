@@ -116,7 +116,7 @@ parfor sampleNum = 1:nSamples   %#ok<PFBNS>
     s_t0   = tic;
     sFile  = sampleList(sampleNum).name;
 
-    % Load this sample's tomogram
+    % Load this samples tomogram
     S = load(fullfile(spath, sFile));
     tMap = S.tomogMap;
     nFrames = size(tMap, 3);
@@ -127,10 +127,12 @@ parfor sampleNum = 1:nSamples   %#ok<PFBNS>
     f_dy_s = zeros(nFrames, 1);
 
     % Decide GPU use per worker (all share the same device on a 1-GPU node)
-    wgpu = (gpuDeviceCount > 0);
+    wgpu   = (gpuDeviceCount > 0);
+    c3m_g  = double(c3mask_w);   % initialised on CPU; overwritten below if GPU available
+    Fbg_g2 = double(Fbg_w);
     if wgpu
-        c3m_g  = gpuArray(double(c3mask_w));
-        Fbg_g2 = gpuArray(double(Fbg_w));
+        c3m_g  = gpuArray(c3m_g);
+        Fbg_g2 = gpuArray(Fbg_g2);
     end
 
     for iter = 1:nFrames
