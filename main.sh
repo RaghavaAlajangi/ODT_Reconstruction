@@ -7,9 +7,9 @@
 #SBATCH --gres=gpu:rtx:1              # Request 1 RTX GPU
 #SBATCH --nodes=1                     # Run on a single node
 #SBATCH --ntasks=1                    # Run a single task
-#SBATCH --cpus-per-task=4             # Number of CPU cores
+#SBATCH --cpus-per-task=8             # CPU cores = parpool workers (field retrieval)
 #SBATCH --time=24:00:00               # Max runtime (HH:MM:SS)
-#SBATCH --mem=32G                     # Memory limit
+#SBATCH --mem=64G                     # RAM: parallel workers each load a tomogMap
 #SBATCH --mail-type=all               # Email notifications for start/end/fail
 #SBATCH --mail-user=raghava.alajangi@mpzpm.mpg.de
 
@@ -43,6 +43,7 @@ SRC_DIR="${REPO_DIR}/src"
 run_stage() {
     local stage="$1"
     echo "[$(date '+%H:%M:%S')] Starting: ${stage}"
+    # SLURM_CPUS_PER_TASK is already in the environment; MATLAB inherits it.
     matlab -batch "\
         addpath(genpath('${SRC_DIR}')); \
         spath='${DATA_DIR}'; \
