@@ -1,40 +1,24 @@
 function saveFieldPNG(retPhase, nFrames, pngOut)
-% saveFieldPNG  Save a diagnostic PNG: 6 phase panels + kymograph strip.
+% saveFieldPNG  Save diagnostic PNG: 6 phase panels + kymograph strip.
+% Uses getframe/frame2im to render with axes and colorbar, no display needed.
     try
-        cmap    = jet(256);
-        GAP     = 20;
-        CBAR    = 20;
-        P       = 300;
-        clim_ph = [-3 3];
-        toRGB   = @(im) ind2rgb(im2uint8(mat2gray(im, clim_ph)), cmap);
-
-        panels = cell(1,6);
+        fig = figure('Visible','off','Position',[0 0 1400 900]);
         for kk = 1:6
-            panels{kk} = imresize(toRGB(squeeze(retPhase(:,:,round(nFrames/6*kk)))), [P P]);
+            subplot(3,3,kk)
+            imagesc(squeeze(retPhase(:,:,round(nFrames/6*kk))), [-3 3])
+            axis image; axis off; colorbar
+            title(sprintf('frame %d', round(nFrames/6*kk)), 'FontSize',8)
         end
-
-        rowW   = 3*P + 2*GAP;
-        Wtotal = rowW + GAP + CBAR;
-        hgap   = ones(P, GAP, 3);
-        row1   = [panels{1}, hgap, panels{2}, hgap, panels{3}];
-        row2   = [panels{4}, hgap, panels{5}, hgap, panels{6}];
-        row1   = padarray(row1, [0, Wtotal-rowW], 1, 'post');
-        row2   = padarray(row2, [0, Wtotal-rowW], 1, 'post');
-
-        kymoH     = 200;
-        strip_rs  = imresize(toRGB(squeeze(retPhase(:,end/2,:))), [kymoH, rowW]);
-        cbar_st   = ind2rgb(im2uint8(repmat(linspace(1,0,kymoH)', 1, CBAR)), cmap);
-        strip_row = [strip_rs, ones(kymoH, GAP, 3), cbar_st];
-
-        vgap   = ones(GAP, Wtotal, 3);
-        grid   = [row1; vgap; row2; vgap; strip_row];
-
-        BORDER = 40;
-        bH = size(grid,1); bW = size(grid,2);
-        mosaic = ones(bH+2*BORDER, bW+2*BORDER, 3);
-        mosaic(BORDER+1:BORDER+bH, BORDER+1:BORDER+bW, :) = grid;
-        imwrite(mosaic, pngOut);
+        subplot(3,3,[7 9])
+        imagesc(squeeze(retPhase(:,end/2,:)), [-3 3])
+        axis tight; colorbar
+        xlabel('frame'); ylabel('y (px)')
+        colormap(fig, jet)
+        frame = getframe(fig);
+        imwrite(frame2im(frame), pngOut);
+        close(fig);
     catch ME
         warning('saveFieldPNG: %s', ME.message);
+        try; close(fig); catch; end
     end
 end
