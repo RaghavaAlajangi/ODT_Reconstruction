@@ -1,7 +1,6 @@
 %% Field Retrieval
 % spath is provided by main.sh at invocation
 set(0, 'DefaultFigureVisible', 'off');
-opengl('save', 'software');
 
 outDir = fullfile(spath, 'field_retrieval');
 if ~exist(outDir, 'dir')
