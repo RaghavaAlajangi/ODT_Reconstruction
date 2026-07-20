@@ -48,7 +48,7 @@ run_stage() {
     local stage="$1"
     echo "[$(date '+%H:%M:%S')] Starting: ${stage}"
     # SLURM_CPUS_PER_TASK is already in the environment; MATLAB inherits it.
-    matlab -softwareopengl -batch "\
+    matlab -nodisplay -batch "\
         addpath(genpath('${SRC_DIR}')); \
         spath='${DATA_DIR}'; \
         run('${SRC_DIR}/${stage}')" \
