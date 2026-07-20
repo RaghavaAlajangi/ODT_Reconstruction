@@ -98,7 +98,27 @@ for sampleNum = 1:length(sampleList)
     pngOut  = fullfile(outDir, strcat(fileName, '.png'));
     logfn(sprintf('  Saving: %s', matOut));
     save(matOut, 'Reconimg','res3','res4','lambda','excludeFrame');
-    logfn('  MAT file saved. Saving reconstruction image...');
+    logfn('  MAT file saved.');
+
+    %% Save multi-page TIFF
+    tifOut = fullfile(outDir, strcat(fileName, '.tif'));
+    logfn(sprintf('  Saving TIFF: %s', tifOut));
+    try
+        Reconimg_u16 = uint16(real(Reconimg) * 10000);
+        if exist(tifOut, 'file'); delete(tifOut); end
+        for K = 1:size(Reconimg_u16, 3)
+            if K == 1
+                imwrite(fliplr(Reconimg_u16(:,:,K)), tifOut, 'WriteMode', 'overwrite');
+            else
+                imwrite(fliplr(Reconimg_u16(:,:,K)), tifOut, 'WriteMode', 'append');
+            end
+        end
+        logfn(sprintf('  TIFF saved (%d slices).', size(Reconimg_u16,3)));
+    catch ME
+        logfn(sprintf('  WARNING: TIFF save failed (%s) — continuing.', ME.message));
+    end
+
+    logfn('  Saving reconstruction image...');
     try
         clim  = [1.337-0.005, n_s];
         cmap  = jet(256);
